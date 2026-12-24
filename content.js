@@ -8,6 +8,16 @@ PARTE 1: COMUNICAÇÃO COM NOSSA PÁGINA HTML
 window.addEventListener("message", function (event) {
     if (event.source !== window || !event.data) return;
 
+    if (event.data.type === "CONSULTAR_SOLICITACOES_CNS") {
+        const cns = String(event.data.cns || "").replace(/\\D/g, "");
+        if (!cns) return;
+        chrome.runtime.sendMessage({
+            type: "CONSULTAR_SOLICITACOES_CNS",
+            cns: cns,
+            jsonData: event.data.jsonData || {}
+        });
+        return;
+    }
     if (event.data.type === "CONSULTAR_DADOS_CNS") {
         const numero = String(event.data.numero || "").replace(/\D/g, "");
         if (!numero) return;
