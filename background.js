@@ -95,6 +95,49 @@ chrome.runtime.onMessage.addListener(async function (message, sender) {
     NOVA OPERAÇÃO: CONSULTA POR CNS / CPF
     =================================================
     */
+    if (message.type === "CONSULTAR_SOLICITACOES_CNS") {
+        if (sender.tab) abaNossaPagina = sender.tab.id;
+        const cns = String(message.cns || "").replace(/\\D/g, "");
+        if (cns.length !== 15) {
+            if (abaNossaPagina) {
+                try {
+                    await chrome.tabs.sendMessage(abaNossaPagina, {
+                        type: "CONSULTA_CNS_ERRO",
+                        mensagem: "Não foi possível iniciar a busca: o CNS do paciente não possui 15 dígitos."
+                    });
+                } catch (e) {}
+            }
+            return;
+        }
+
+        const paciente = message.jsonData && typeof message.jsonData === "object" ? message.jsonData : {};
+        await chrome.storage.session.set({
+            operacaoAtual: "consultar_cns",
+            consultaCNS: { numero: cns },
+            consultaCNSIniciada: false,
+            consultaCNSAguardandoNavegacao: false,
+            consultaCNSAguardandoResultado: false,
+            consultaCNSResultado: paciente,
+            consultaCNSNumeroEncontrado: cns,
+            consultaCNSConsultas: [],
+            consultaPesquisarSolicitacoes: true,
+            consultaEtapa: "solicitacoes",
+            consultaSomenteSolicitacoes: true,
+            dadosPacienteCNSAtual: paciente,
+            cnsSolicitacoesAtual: cns,
+            abaNossaPagina: abaNossaPagina,
+            reautenticacaoCNSIniciada: false
+        });
+
+        const tab = await chrome.tabs.create({
+            url: "https://sisregiii.saude.gov.br/cgi-bin/index",
+            active: false
+        });
+        abaSISREG = tab.id;
+        await chrome.storage.session.set({ abaSISREG: tab.id });
+        return;
+    }
+
     if (message.type === "CONSULTAR_DADOS_CNS") {
         if (sender.tab) abaNossaPagina = sender.tab.id;
         const numero = String(message.numero || "").replace(/\D/g, "");
@@ -250,11 +293,19 @@ chrome.runtime.onMessage.addListener(async function (message, sender) {
                 if (!dados.consultaCNSIniciada) {
                     await chrome.storage.session.set({ consultaCNSIniciada: true });
                     try {
-                        await chrome.tabs.sendMessage(tabId, {
-                            type: "EXECUTAR_CONSULTA_CNS",
-                            numero: dados.consultaCNS?.numero,
-                            pesquisarSolicitacoes: dados.consultaPesquisarSolicitacoes !== false
-                        });
+                        if (dados.consultaEtapa === "solicitacoes") {
+                            await chrome.tabs.sendMessage(tabId, {
+                                type: "RETORNAR_SOLICITACOES_CNS",
+                                cns: dados.consultaCNSNumeroEncontrado || dados.consultaCNS?.numero,
+                                jsonData: dados.dadosPacienteCNSAtual || dados.consultaCNSResultado || {}
+                            });
+                        } else {
+                            await chrome.tabs.sendMessage(tabId, {
+                                type: "EXECUTAR_CONSULTA_CNS",
+                                numero: dados.consultaCNS?.numero,
+                                pesquisarSolicitacoes: dados.consultaPesquisarSolicitacoes !== false
+                            });
+                        }
                     } catch (e) {}
                 }
                 return;
