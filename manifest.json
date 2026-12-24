@@ -11,7 +11,8 @@
     ],
     "host_permissions": [
         "https://sisregiii.saude.gov.br/*",
-        "https://automacao-sisreg.vercel.app/*"
+        "https://automacao-sisreg.vercel.app/*",
+        "https://visualizador-biopsia.vercel.app/*"
     ],
     "background": {
         "service_worker": "background.js"
