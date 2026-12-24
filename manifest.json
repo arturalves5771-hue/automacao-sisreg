@@ -22,6 +22,7 @@
             "matches": [
                 "https://sisregiii.saude.gov.br/*",
                 "https://automacao-sisreg.vercel.app/*",
+                "https://visualizador-biopsia.vercel.app/*",
                 "file:///*"
             ],
             "js": [
