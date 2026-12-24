@@ -257,7 +257,7 @@ chrome.runtime.onMessage.addListener(async function (message, sender) {
         if (!tabId) return;
 
         const dados = await chrome.storage.session.get([
-            "loginSISREG", "abaSISREG", "abaNossaPagina", "operacaoAtual", "exportacaoCSV", "exportacaoIniciada", "tentativaEnviada", "consultaCNS", "consultaCNSIniciada", "consultaCNSAguardandoNavegacao", "consultaCNSAguardandoResultado", "consultaPesquisarSolicitacoes"
+            "loginSISREG", "abaSISREG", "abaNossaPagina", "operacaoAtual", "exportacaoCSV", "exportacaoIniciada", "tentativaEnviada", "consultaCNS", "consultaCNSIniciada", "consultaCNSAguardandoNavegacao", "consultaCNSAguardandoResultado", "consultaPesquisarSolicitacoes", "consultaEtapa", "consultaCNSNumeroEncontrado", "dadosPacienteCNSAtual", "consultaCNSResultado"
         ]);
 
         if (dados.abaSISREG !== tabId) return;
