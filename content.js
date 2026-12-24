@@ -30,7 +30,7 @@ window.addEventListener("message", function (event) {
     }
     if (event.data.type === "ABRIR_FICHA_CNS") {
         const id = String(event.data.id || "").replace(/\D/g, "");
-        if (id) chrome.runtime.sendMessage({ type: "ABRIR_FICHA_CNS", id: id });
+        if (id) chrome.runtime.sendMessage({ type: "ABRIR_FICHA_CNS", id: id, retornarALista: event.data.retornarALista === true });
         return;
     }
     if (event.data.type === "RETORNAR_SOLICITACOES_CNS") {
@@ -1042,7 +1042,7 @@ if (location.hostname === "sisregiii.saude.gov.br") {
     }
 
 
-    async function abrirFichaSolicitacaoCNS(id) {
+    async function abrirFichaSolicitacaoCNS(id, retornarALista) {
         const numero = String(id || "").replace(/\D/g, "");
         const inicio = Date.now();
         let linha = null;
@@ -1139,7 +1139,7 @@ if (location.hostname === "sisregiii.saude.gov.br") {
             }
         });
         copiaFicha.querySelectorAll("script,iframe,object,embed").forEach(function (elemento) { elemento.remove(); });
-        chrome.runtime.sendMessage({type:"FICHA_CNS_CAPTURADA",id:numero,html:copiaFicha.outerHTML});
+        chrome.runtime.sendMessage({type:"FICHA_CNS_CAPTURADA",id:numero,html:copiaFicha.outerHTML,retornarALista:retornarALista === true});
     }
 
     // Impede que o mesmo documento execute a consulta inicial duas vezes
@@ -1163,7 +1163,7 @@ if (location.hostname === "sisregiii.saude.gov.br") {
             return;
         }
         if (message.type === "ABRIR_FICHA_CNS") {
-            abrirFichaSolicitacaoCNS(message.id);
+            abrirFichaSolicitacaoCNS(message.id, message.retornarALista === true);
             return;
         }
         if (message.type === "RETORNAR_SOLICITACOES_CNS") {
