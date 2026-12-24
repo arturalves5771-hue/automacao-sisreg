@@ -584,22 +584,49 @@ chrome.runtime.onMessage.addListener(async function (message, sender) {
     }
 
     if (message.type === "ABRIR_FICHA_CNS") {
-        const dados = await chrome.storage.session.get(["abaSISREG", "abaNossaPagina"]);
+        const dados = await chrome.storage.session.get(["abaSISREG", "abaNossaPagina", "cnsSolicitacoesAtual", "dadosPacienteCNSAtual"]);
         if (!dados.abaSISREG || !dados.abaNossaPagina) return;
         try {
-            await chrome.tabs.sendMessage(dados.abaSISREG, {type:"ABRIR_FICHA_CNS",id:String(message.id || "")});
+            await chrome.tabs.sendMessage(dados.abaSISREG, {
+                type: "ABRIR_FICHA_CNS",
+                id: String(message.id || ""),
+                retornarALista: message.retornarALista === true,
+                cns: dados.cnsSolicitacoesAtual || ""
+            });
         } catch (e) {
             try { await chrome.tabs.sendMessage(dados.abaNossaPagina,{type:"DADOS_CNS_FICHA_ERRO",mensagem:"A sessão auxiliar do SISREG não está disponível. Faça novamente a consulta."}); } catch (_) {}
         }
         return;
     }
     if (message.type === "FICHA_CNS_CAPTURADA" || message.type === "FICHA_CNS_ERRO") {
-        const dados = await chrome.storage.session.get(["abaNossaPagina"]);
+        const dados = await chrome.storage.session.get([
+            "abaNossaPagina", "abaSISREG", "cnsSolicitacoesAtual", "dadosPacienteCNSAtual"
+        ]);
         if (dados.abaNossaPagina) {
             try {
                 await chrome.tabs.sendMessage(dados.abaNossaPagina,{
                     type:message.type === "FICHA_CNS_CAPTURADA" ? "DADOS_CNS_FICHA" : "DADOS_CNS_FICHA_ERRO",
                     id:message.id,html:message.html || "",mensagem:message.mensagem || ""
+                });
+            } catch (e) {}
+        }
+
+        // Na integração com o Visualizador, volta à lista após capturar a ficha.
+        // Assim, outras solicitações podem ser abertas sem uma nova consulta do paciente.
+        if (message.type === "FICHA_CNS_CAPTURADA" && message.retornarALista === true &&
+            dados.abaSISREG && String(dados.cnsSolicitacoesAtual || "").replace(/\\D/g, "").length === 15) {
+            await chrome.storage.session.set({
+                operacaoAtual: "consultar_cns",
+                consultaCNSIniciada: true,
+                consultaEtapa: "solicitacoes",
+                consultaCNSAguardandoNavegacao: false,
+                consultaCNSAguardandoResultado: false
+            });
+            try {
+                await chrome.tabs.sendMessage(dados.abaSISREG, {
+                    type: "RETORNAR_SOLICITACOES_CNS",
+                    cns: dados.cnsSolicitacoesAtual,
+                    jsonData: dados.dadosPacienteCNSAtual || {}
                 });
             } catch (e) {}
         }
